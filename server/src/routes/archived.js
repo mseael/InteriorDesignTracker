@@ -1,13 +1,10 @@
-// Archived Projects page.
-// Projects are archived automatically once their status is Completed or Rejected.
-// Archived rooms and room furnishings are listed here too, with Restore.
-// (Hidden transactions are on the Transactions page, under "Archived".)
+
 import { Router } from 'express';
 import { query, accessCondition } from '../db.js';
 
 const router = Router();
 
-// GET /api/archived
+
 router.get('/', async (req, res) => {
   const me = [req.accountId];
 
