@@ -27,7 +27,7 @@ export default function Modal({ open, onClose, width = 500, children }) {
   );
 }
 
-// Helper for forms: tracks "saving..." and the error message from the server
+
 export function useAsyncAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
