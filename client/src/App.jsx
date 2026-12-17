@@ -8,7 +8,7 @@ import ProjectPage from './pages/project/ProjectPage.jsx';
 import Transactions from './pages/Transactions.jsx';
 import Archived from './pages/Archived.jsx';
 
-// Pages that need a logged-in user (the PHP "if (!isset($_SESSION['Account_ID']))" check)
+
 function RequireAuth() {
   const { user, loading } = useAuth();
   if (loading) return <div className="p-4 text-muted">Loading...</div>;
@@ -16,7 +16,7 @@ function RequireAuth() {
   return <Outlet />;
 }
 
-// Login/Register: if you are already logged in, go to the dashboard (same as back.php)
+
 function PublicOnly() {
   const { user, loading } = useAuth();
   if (loading) return <div className="p-4 text-muted">Loading...</div>;
