@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-// Popup used for every form (replaces the display:none / display:flex overlays in PHP).
-// Click the dark background or press Escape to close.
+
 export default function Modal({ open, onClose, width = 500, children }) {
   useEffect(() => {
     if (!open) return undefined;
