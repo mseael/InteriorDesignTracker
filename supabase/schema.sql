@@ -9,7 +9,7 @@ create table useraccount (
   "AccountStatus" varchar(30) default 'Active',
   "DateCreated"   timestamp default now()
 );
--- MySQL compared emails case-insensitively, so keep that behaviour
+
 create unique index useraccount_email_key on useraccount (lower("Email"));
 
 create table client (
@@ -79,7 +79,7 @@ create table room (
   "RoomHeight"  numeric(8,2),
   "RoomCost"    numeric(12,2),
   "RoomStatus"  varchar(30),
-  "ArchivedDate" timestamp              -- NULL = active, a date = archived
+  "ArchivedDate" timestamp              
 );
 
 create table roomcontractor (
@@ -96,7 +96,7 @@ create table roomfurnishings (
   "Room_ID"           integer references room ("Room_ID"),
   "Item_ID"           integer references furnishinginventory ("Item_ID"),
   "ItemQuantity"      integer,
-  "ArchivedDate"      timestamp          -- NULL = active, a date = archived
+  "ArchivedDate"      timestamp          
 );
 
 create table task (
@@ -110,7 +110,7 @@ create table task (
   "PriorityLabel" varchar(30)
 );
 
--- Same indexes the MySQL version had on its foreign key columns
+
 create index on client ("Account_ID");
 create index on client ("CreatedBy_ID");
 create index on project ("Client_ID");
@@ -129,9 +129,6 @@ create index on task ("Milestone_ID");
 create index on task ("Room_ID");
 
 
--- ---------------------------------------------------------------------
--- SAMPLE DATA (same rows as the phpMyAdmin dump)
--- ---------------------------------------------------------------------
 
 insert into useraccount ("Account_ID", "FirstName", "LastName", "Email", "ContactNumber", "Password", "AccountStatus", "DateCreated") values
 (1, 'John', 'Doe', 'john.doe@example.com', '+639171234567', '$2b$12$K2oDFibgCfQWcQ7eSTGf/uRrVEcwuWX7ocWWQDwfjnk/o0nJQRFvC', 'Active', '2026-07-14 10:00:00'),
@@ -157,8 +154,7 @@ insert into client ("Client_ID", "Account_ID", "CreatedBy_ID", "BudgetAllocation
 (9, 1, 5, 350000.00),
 (10, 2, 6, 800000.00);
 
--- Proposal file paths changed from "../uploads/proposals/..." to "/uploads/proposals/..."
--- (the Express server serves these 3 old files; new uploads go to Supabase Storage)
+
 insert into project ("Project_ID", "Client_ID", "CreatedBy_ID", "LocationAddress", "StartDate", "EndDate", "ProjectStatus", "ProjectProposalFile", "ProjectTotalCost") values
 (1, 1, 5, '123 dsa St, Cebu City', '2026-07-15', '2026-09-15', 'In Progress', null, 450000.00),
 (2, 2, 6, '456 Sapphire Lane, Mandaue City', '2026-08-01', '2026-12-20', 'Planning', null, 1100000.00),
@@ -271,9 +267,6 @@ insert into task ("Task_ID", "Milestone_ID", "Room_ID", "TaskName", "StartDate",
 (10, 10, 10, 'Acoustic Panel Insulation', '2026-08-21', '2026-08-26', 'Completed', 'High');
 
 
--- ---------------------------------------------------------------------
--- Move every ID counter past the sample rows (like AUTO_INCREMENT=...)
--- ---------------------------------------------------------------------
 select setval(pg_get_serial_sequence('useraccount', 'Account_ID'), (select max("Account_ID") from useraccount));
 select setval(pg_get_serial_sequence('client', 'Client_ID'), (select max("Client_ID") from client));
 select setval(pg_get_serial_sequence('project', 'Project_ID'), (select max("Project_ID") from project));
@@ -287,9 +280,6 @@ select setval(pg_get_serial_sequence('roomfurnishings', 'RoomFurnishing_ID'), (s
 select setval(pg_get_serial_sequence('task', 'Task_ID'), (select max("Task_ID") from task));
 
 
--- ---------------------------------------------------------------------
--- SECURITY: lock the tables away from the public Supabase REST API
--- ---------------------------------------------------------------------
 alter table useraccount         enable row level security;
 alter table client              enable row level security;
 alter table project             enable row level security;
@@ -302,11 +292,6 @@ alter table roomcontractor      enable row level security;
 alter table roomfurnishings     enable row level security;
 alter table task                enable row level security;
 
-
--- ---------------------------------------------------------------------
--- STORAGE: bucket for uploaded project proposals (replaces uploads/proposals/)
--- Skipped automatically when this file runs on plain Postgres.
--- ---------------------------------------------------------------------
 do $$
 begin
   if exists (select 1 from information_schema.tables
