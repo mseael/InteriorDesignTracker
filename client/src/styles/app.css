@@ -1,5 +1,4 @@
-/* Layout shared by the logged-in pages (from the <style> blocks in Dashboard.php,
-   Project.php and financial_transactions.php) */
+
 
 html,
 body,
@@ -69,7 +68,6 @@ body {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
-/* Dashboard */
 .trigger-proposal-btn {
   position: fixed;
   bottom: 30px;
@@ -86,7 +84,6 @@ body {
   vertical-align: middle;
 }
 
-/* Small screens: put the sidebar on top */
 @media (max-width: 768px) {
   .app-shell {
     flex-direction: column;
