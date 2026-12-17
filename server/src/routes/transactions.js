@@ -1,4 +1,3 @@
-// Replaces Transactions/transactions_back.php
 import { Router } from 'express';
 import { one, query, accessCondition } from '../db.js';
 import { HttpError, isDate, toId, toMoney } from '../validate.js';
@@ -7,12 +6,10 @@ const router = Router();
 
 const TYPES = ['Income_Payment', 'Expense_Contractor', 'Expense_Furnishing'];
 
-// GET /api/transactions
 router.get('/', async (req, res) => {
   const me = [req.accountId];
 
   const [projects, transactions, totals, archived] = await Promise.all([
-    // Projects you can log a transaction against (dropdown)
     query(
       `SELECT p."Project_ID", p."LocationAddress"
        FROM project p
@@ -46,7 +43,6 @@ COALESCE(NULLIF(trim(concat(u_party."FirstName", ' ', u_party."LastName")), ''),
        WHERE fl."ApprovalStatus" = 'Approved' AND fl."ArchivedDate" IS NULL AND ${accessCondition()}`,
       me,
     ),
-    // Hidden (archived) transactions for the "Archived" popup
     query(
       `SELECT fl."Transaction_ID", fl."Project_ID", fl."TransactionType", fl."Amount",
               fl."TransactionDate", fl."ApprovalStatus", fl."ArchivedDate", p."LocationAddress",
@@ -72,8 +68,6 @@ COALESCE(NULLIF(trim(concat(u_party."FirstName", ' ', u_party."LastName")), ''),
     },
   });
 });
-
-// POST /api/transactions  { projectId, transactionType, amount, transactionDate }
 router.post('/', async (req, res) => {
   const projectId = toId(req.body.projectId);
   const type = req.body.transactionType;
@@ -84,7 +78,6 @@ router.post('/', async (req, res) => {
     throw new HttpError(400, 'Please pick a project, type, amount and date.');
   }
 
-  // You can only log transactions on projects you are part of
   const allowed = await one(
     `SELECT p."Project_ID"
      FROM project p
@@ -103,7 +96,6 @@ router.post('/', async (req, res) => {
   res.status(201).json({ transaction });
 });
 
-// PATCH /api/transactions/:id/status  { status: 'Approved' | 'Rejected' }  (only the project's client)
 router.patch('/:id/status', async (req, res) => {
   const transactionId = toId(req.params.id);
   const status = req.body.status;
@@ -130,7 +122,7 @@ router.patch('/:id/status', async (req, res) => {
   res.json({ ok: true });
 });
 
-// Is this transaction on a project the user is part of?
+
 async function findTransaction(transactionId, accountId) {
   if (!transactionId) return null;
   return one(
@@ -143,7 +135,6 @@ async function findTransaction(transactionId, accountId) {
   );
 }
 
-// POST /api/transactions/:id/archive  (the "Hide" button; nothing is deleted)
 router.post('/:id/archive', async (req, res) => {
   const transactionId = toId(req.params.id);
   const row = await findTransaction(transactionId, req.accountId);
@@ -155,7 +146,6 @@ router.post('/:id/archive', async (req, res) => {
   res.json({ ok: true });
 });
 
-// POST /api/transactions/:id/restore
 router.post('/:id/restore', async (req, res) => {
   const transactionId = toId(req.params.id);
   const row = await findTransaction(transactionId, req.accountId);
