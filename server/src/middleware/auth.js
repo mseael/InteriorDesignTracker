@@ -1,4 +1,4 @@
-// Replaces the PHP check: if (!isset($_SESSION['Account_ID'])) header('location: login.php')
+
 export function requireAuth(req, res, next) {
   const accountId = req.session?.accountId;
   if (!accountId) {
