@@ -1,7 +1,7 @@
 import { useAuth } from '../auth/AuthContext.jsx';
 import LogoutButton from './LogoutButton.jsx';
 
-// "Page title ... Connected Host: Name [Logout]" header used on Dashboard and Transactions
+
 export default function TopBar({ title }) {
   const { user } = useAuth();
   const name = user ? `${user.FirstName ?? ''} ${user.LastName ?? ''}`.trim() : 'User Account';
