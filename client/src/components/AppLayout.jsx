@@ -1,7 +1,6 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
 
-// Sidebar + main area shared by Dashboard, Project and Transactions
-// (in PHP every page had its own copy of the <aside>)
+
 export default function AppLayout() {
   const { pathname } = useLocation();
   const onDashboard = pathname.startsWith('/dashboard') || pathname.startsWith('/projects');
