@@ -1,4 +1,3 @@
-// Express server: the backend that replaces all the PHP files
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,19 +27,17 @@ if (!process.env.SESSION_SECRET) {
 app.set('trust proxy', 1);
 app.use(express.json());
 
-// Login session stored in a signed cookie (replaces PHP's session_start / $_SESSION)
 app.use(
   cookieSession({
     name: 'idt_session',
     keys: [process.env.SESSION_SECRET || 'dev-only-change-me'],
-    maxAge: 8 * 60 * 60 * 1000, // 8 hours
+    maxAge: 8 * 60 * 60 * 1000,
     httpOnly: true,
     sameSite: 'lax',
     secure: isProduction,
   }),
 );
 
-// API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/dashboard', requireAuth, dashboardRoutes);
 app.use('/api/projects', requireAuth, projectRoutes);
@@ -54,10 +51,8 @@ app.get('/api/health', async (req, res) => {
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'API route not found.' }));
 
-// Proposal files that were uploaded with the old PHP version (and local uploads)
 app.use('/uploads', express.static(UPLOADS_DIR));
 
-// After `npm run build`, serve the React app from the same server
 const clientDist = path.resolve(__dirname, '..', '..', 'client', 'dist');
 if (fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
@@ -67,8 +62,6 @@ if (fs.existsSync(clientDist)) {
   });
 }
 
-// Error handler: one place that turns errors into JSON
-// eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   if (err.status && err.status < 500) {
     return res.status(err.status).json({ error: err.message });
