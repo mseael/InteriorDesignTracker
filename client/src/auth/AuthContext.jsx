@@ -7,7 +7,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // On page load, ask the server who is logged in
+
   useEffect(() => {
     api('/auth/me')
       .then((data) => setUser(data.user))
@@ -15,7 +15,7 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  // If any API call returns 401, the session is gone
+
   useEffect(() => {
     const onExpired = () => setUser(null);
     window.addEventListener('auth:expired', onExpired);
