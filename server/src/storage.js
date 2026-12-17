@@ -1,6 +1,4 @@
-// Saves uploaded proposal files.
-// With SUPABASE_URL + a secret key set, files go to the Supabase Storage bucket "proposals".
-// Without them, files are saved to server/uploads/proposals (like the PHP version did).
+
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +21,7 @@ function safeName(original) {
   return base.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-150);
 }
 
-// file = multer file object (memory storage). Returns the URL/path to store in ProjectProposalFile.
+
 export async function saveProposalFile(file) {
   const fileName = `${Date.now()}_${safeName(file.originalname)}`;
 
