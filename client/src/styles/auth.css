@@ -1,5 +1,4 @@
-/* Login + Register styles (from login.php / register.php), scoped to .auth-page
-   so they don't leak into the other pages */
+
 
 .auth-page {
   --bg-primary: #f4f6f9;
