@@ -1,4 +1,4 @@
-// Replaces Login/back.php (register + login) and logout.php
+
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { one, query } from '../db.js';
@@ -15,7 +15,6 @@ function publicUser(row) {
   };
 }
 
-// POST /api/auth/register
 router.post('/register', async (req, res) => {
   const email = text(req.body.email);
   const firstName = text(req.body.firstName);
@@ -84,18 +83,18 @@ router.post('/login', async (req, res) => {
     return res.status(401).json({ errors: ['Wrong email/password combination'] });
   }
 
-  // Same as $_SESSION['Account_ID'] = ...
+
   req.session.accountId = user.Account_ID;
   res.json({ user: publicUser(user) });
 });
 
-// POST /api/auth/logout  (session_destroy)
+
 router.post('/logout', (req, res) => {
   req.session = null;
   res.status(204).end();
 });
 
-// GET /api/auth/me  -> who is logged in (used by React on page load)
+
 router.get('/me', async (req, res) => {
   const accountId = req.session?.accountId;
   if (!accountId) return res.status(401).json({ error: 'Not logged in' });
