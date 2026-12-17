@@ -1,10 +1,9 @@
-// Replaces the data part of Dashboard/dash_back.php
+
 import { Router } from 'express';
 import { one, query, accessCondition } from '../db.js';
 
 const router = Router();
 
-// GET /api/dashboard
 router.get('/', async (req, res) => {
   const me = [req.accountId];
 
