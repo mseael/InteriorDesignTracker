@@ -1,4 +1,4 @@
-// Small input helpers (the PHP version used intval / floatval / trim)
+
 
 export function toId(value) {
   const n = Number.parseInt(value, 10);
@@ -19,7 +19,6 @@ export function isDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 }
 
-// Throw this from a route to send a 4xx with a message
 export class HttpError extends Error {
   constructor(status, message) {
     super(message);
