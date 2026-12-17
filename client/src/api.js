@@ -1,5 +1,4 @@
-// Tiny wrapper around fetch for talking to the Express API.
-// Throws an Error with the server's message when something fails.
+
 
 export async function api(path, { method = 'GET', body, formData } = {}) {
   const options = { method, credentials: 'include', headers: {} };
