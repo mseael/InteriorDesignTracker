@@ -1,4 +1,3 @@
-// Replaces Project/project_back.php and the proposal upload in Dashboard/dash_back.php
 import { Router } from 'express';
 import multer from 'multer';
 import { one, query, withTransaction } from '../db.js';
@@ -9,13 +8,9 @@ const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
 
 const TASK_STATUSES = ['Pending', 'In Progress', 'Completed'];
-// A project with one of these statuses is archived: it moves to the Archived Projects page and is locked.
 export const ARCHIVED_STATUSES = ['Completed', 'Rejected'];
 const PRIORITIES = ['Low', 'Medium', 'High'];
 
-// ---------------------------------------------------------------------
-// POST /api/projects/proposals  ("Send Project Proposal" on the dashboard)
-// ---------------------------------------------------------------------
 router.post('/proposals', upload.single('proposal_file'), async (req, res) => {
   const clientEmail = text(req.body.client_email);
   const address = text(req.body.location_address);
@@ -45,7 +40,6 @@ router.post('/proposals', upload.single('proposal_file'), async (req, res) => {
     let clientId = found[0]?.Client_ID;
 
     if (!clientId) {
-      // 2) A registered account with this email but no client record yet
       const { rows: users } = await db.query(
         `SELECT "Account_ID" FROM useraccount
          WHERE lower("Email") = lower($1)
@@ -54,7 +48,7 @@ router.post('/proposals', upload.single('proposal_file'), async (req, res) => {
       );
       let clientAccountId = users[0]?.Account_ID;
 
-      // 3) Nobody with that email: create a placeholder account using the email
+
       if (!clientAccountId) {
         const { rows: inserted } = await db.query(
           `INSERT INTO useraccount ("Email", "AccountStatus")
@@ -85,13 +79,9 @@ router.post('/proposals', upload.single('proposal_file'), async (req, res) => {
   res.status(201).json({ project });
 });
 
-// ---------------------------------------------------------------------
-// Everything below is for one project: /api/projects/:id/...
-// ---------------------------------------------------------------------
 const projectRouter = Router({ mergeParams: true });
 router.use('/:id', loadProject, projectRouter);
 
-// Works out who you are on this project (client / creator / assigned designer)
 async function loadProject(req, res, next) {
   const projectId = toId(req.params.id);
   if (!projectId) throw new HttpError(400, 'Invalid project ID.');
@@ -195,7 +185,7 @@ projectRouter.get('/', async (req, res) => {
     milestone.tasks = tasks.filter((t) => t.Milestone_ID === milestone.Milestone_ID);
   }
 
-  // Dropdown data for the designer's modals (clients never see these)
+
   let inventory = [];
   if (!isClient) {
     inventory = await query(
@@ -206,7 +196,6 @@ projectRouter.get('/', async (req, res) => {
   res.json({ project, rooms, milestones, inventory, isClient, isProjectCreator, isArchived: req.project.isArchived });
 });
 
-// Archived (Completed / Rejected) projects are locked: every change below this line is refused.
 projectRouter.use((req, res, next) => {
   if (req.method !== 'GET' && req.project.isArchived) {
     throw new HttpError(409, 'This project is archived, so it can no longer be changed.');
@@ -214,7 +203,6 @@ projectRouter.use((req, res, next) => {
   next();
 });
 
-// POST /api/projects/:id/proposal  { action: 'accept' | 'decline' }   (client only)
 projectRouter.post('/proposal', clientOnly, async (req, res) => {
   const action = req.body.action;
   if (!['accept', 'decline'].includes(action)) throw new HttpError(400, 'Unknown action.');
@@ -228,7 +216,6 @@ projectRouter.post('/proposal', clientOnly, async (req, res) => {
   res.json({ ok: true, status: newStatus });
 });
 
-// POST /api/projects/:id/milestones/:milestoneId/review  { action: 'approve' | 'reject', feedback }  (client only)
 projectRouter.post('/milestones/:milestoneId/review', clientOnly, async (req, res) => {
   const milestoneId = toId(req.params.milestoneId);
   const action = req.body.action;
@@ -261,7 +248,6 @@ projectRouter.post('/milestones/:milestoneId/review', clientOnly, async (req, re
         [feedback, milestoneId],
       );
     } else {
-      // Rejecting sends the milestone and all its tasks back to "In Progress"
       await db.query(
         `UPDATE milestone
          SET "MilestoneStatus" = 'In Progress', "Feedback" = $1, "ApprovalStatus" = 'Rejected'
@@ -275,7 +261,7 @@ projectRouter.post('/milestones/:milestoneId/review', clientOnly, async (req, re
   res.json({ ok: true });
 });
 
-// POST /api/projects/:id/rooms  { roomName, contractorEmail, laborCost }
+
 projectRouter.post('/rooms', designerOnly, async (req, res) => {
   const roomName = text(req.body.roomName);
   const contractorEmail = text(req.body.contractorEmail);
@@ -314,8 +300,6 @@ projectRouter.post('/rooms', designerOnly, async (req, res) => {
   res.status(201).json({ room });
 });
 
-// POST /api/projects/:id/rooms/:roomId/archive
-// Nothing is deleted: the room keeps its contractor, furnishings and tasks, it is just hidden.
 projectRouter.post('/rooms/:roomId/archive', designerOnly, async (req, res) => {
   const roomId = toId(req.params.roomId);
   const updated = roomId
@@ -330,7 +314,7 @@ projectRouter.post('/rooms/:roomId/archive', designerOnly, async (req, res) => {
   res.json({ ok: true });
 });
 
-// POST /api/projects/:id/rooms/:roomId/restore
+
 projectRouter.post('/rooms/:roomId/restore', designerOnly, async (req, res) => {
   const roomId = toId(req.params.roomId);
   const updated = roomId
@@ -345,7 +329,7 @@ projectRouter.post('/rooms/:roomId/restore', designerOnly, async (req, res) => {
   res.json({ ok: true });
 });
 
-// POST /api/projects/:id/rooms/:roomId/furnishings  { existingItemId } or { itemName, itemPrice } + quantity
+
 projectRouter.post('/rooms/:roomId/furnishings', designerOnly, async (req, res) => {
   const roomId = toId(req.params.roomId);
   const existingItemId = toId(req.body.existingItemId);
@@ -369,7 +353,6 @@ projectRouter.post('/rooms/:roomId/furnishings', designerOnly, async (req, res) 
     if (!itemName || itemPrice === null || itemPrice < 0) {
       throw new HttpError(400, 'Enter an item name and a price, or pick an existing item.');
     }
-    // New custom item: add it to the inventory first, then to the room
     await withTransaction(async (db) => {
       const { rows } = await db.query(
         `INSERT INTO furnishinginventory ("ItemName", "ItemPrice") VALUES ($1, $2) RETURNING "Item_ID"`,
@@ -385,7 +368,6 @@ projectRouter.post('/rooms/:roomId/furnishings', designerOnly, async (req, res) 
   res.status(201).json({ ok: true });
 });
 
-// Checks that an active (not archived) roomfurnishings row belongs to this project
 async function assertFurnishingInProject(roomFurnishingId, projectId) {
   const row = roomFurnishingId && (await one(
     `SELECT rf."RoomFurnishing_ID"
@@ -398,7 +380,6 @@ async function assertFurnishingInProject(roomFurnishingId, projectId) {
   if (!row) throw new HttpError(404, 'Furnishing not found in this project.');
 }
 
-// PUT /api/projects/:id/furnishings/:furnishingId  { itemId, quantity }
 projectRouter.put('/furnishings/:furnishingId', designerOnly, async (req, res) => {
   const roomFurnishingId = toId(req.params.furnishingId);
   const itemId = toId(req.body.itemId);
@@ -413,7 +394,6 @@ projectRouter.put('/furnishings/:furnishingId', designerOnly, async (req, res) =
   res.json({ ok: true });
 });
 
-// POST /api/projects/:id/furnishings/:furnishingId/archive
 projectRouter.post('/furnishings/:furnishingId/archive', designerOnly, async (req, res) => {
   const roomFurnishingId = toId(req.params.furnishingId);
   await assertFurnishingInProject(roomFurnishingId, req.project.id);
@@ -421,7 +401,6 @@ projectRouter.post('/furnishings/:furnishingId/archive', designerOnly, async (re
   res.json({ ok: true });
 });
 
-// POST /api/projects/:id/furnishings/:furnishingId/restore
 projectRouter.post('/furnishings/:furnishingId/restore', designerOnly, async (req, res) => {
   const roomFurnishingId = toId(req.params.furnishingId);
   const row = roomFurnishingId && (await one(
@@ -439,7 +418,6 @@ projectRouter.post('/furnishings/:furnishingId/restore', designerOnly, async (re
   res.json({ ok: true });
 });
 
-// POST /api/projects/:id/milestones  { milestoneName, startDate, dueDate, tasks: [{ name, roomId, priority, dueDate }] }
 projectRouter.post('/milestones', designerOnly, async (req, res) => {
   const milestoneName = text(req.body.milestoneName);
   const { startDate, dueDate } = req.body;
@@ -491,7 +469,6 @@ projectRouter.post('/milestones', designerOnly, async (req, res) => {
   res.status(201).json({ milestone });
 });
 
-// PATCH /api/projects/:id/tasks/:taskId  { status }
 projectRouter.patch('/tasks/:taskId', designerOnly, async (req, res) => {
   const taskId = toId(req.params.taskId);
   const status = text(req.body.status);
@@ -513,8 +490,6 @@ projectRouter.patch('/tasks/:taskId', designerOnly, async (req, res) => {
   res.json({ ok: true });
 });
 
-// POST /api/projects/:id/status  { status: 'In Progress' | 'Completed' }  (project creator only)
-// Allowed once every milestone is Completed. Choosing Completed sets 'Pending Completion' for the client to review.
 projectRouter.post('/status', async (req, res) => {
   if (!req.project.isProjectCreator) throw new HttpError(403, 'Only the project creator can change the project status.');
   const requested = text(req.body.status);
@@ -538,8 +513,6 @@ projectRouter.post('/status', async (req, res) => {
   res.json({ ok: true, status: newStatus });
 });
 
-// POST /api/projects/:id/completion  { action: 'approve' | 'reject' }  (client only)
-// Approve -> Completed (the project is archived). Reject -> back to In Progress.
 projectRouter.post('/completion', clientOnly, async (req, res) => {
   const action = req.body.action;
   if (!['approve', 'reject'].includes(action)) throw new HttpError(400, 'Unknown action.');
